@@ -174,7 +174,7 @@ def _make_parser() -> argparse.ArgumentParser:
         help=(
             "video decoder to use. 'auto' (default) picks the best available "
             "decoder for the negotiated codec; or force one by name — "
-            "vt-hevc444 / libav-hevc444 / qsv-hevc444 / libav-avc420 (legacy "
+            "vt-hevc444 / mf-hevc444 / libav-hevc444 / qsv-hevc444 / libav-avc420 (legacy "
             "aliases vt / qsv / libav also accepted). Run --list-decoders to "
             "see the matrix and which are available on this machine."
         ),

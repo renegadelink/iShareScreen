@@ -18,6 +18,8 @@ def test_normalize_override_aliases():
     assert R.normalize_override("vt", "hevc") == "vt-hevc444"
     assert R.normalize_override("videotoolbox", "hevc") == "vt-hevc444"
     assert R.normalize_override("qsv", "hevc") == "qsv-hevc444"
+    assert R.normalize_override("mf", "hevc") == "mf-hevc444"
+    assert R.normalize_override("mediafoundation", "hevc") == "mf-hevc444"
     # "libav" is codec-specific
     assert R.normalize_override("libav", "hevc") == "libav-hevc444"
     assert R.normalize_override("libav", "avc") == "libav-avc420"
@@ -29,7 +31,7 @@ def test_candidates_platform_filtered_and_sorted(monkeypatch):
     monkeypatch.setattr(R.sys, "platform", "win32")
     names = [s.name for s in R.candidates("hevc")]
     assert "vt-hevc444" not in names                    # darwin-only filtered
-    assert names == ["libav-hevc444", "qsv-hevc444", "libav-hevc444-sw"]  # hw prio 60>50, then sw
+    assert names == ["libav-hevc444", "mf-hevc444", "qsv-hevc444", "libav-hevc444-sw"]  # hw prio 60>55>50, then sw
 
     monkeypatch.setattr(R.sys, "platform", "darwin")
     names = [s.name for s in R.candidates("hevc")]
@@ -39,12 +41,18 @@ def test_candidates_platform_filtered_and_sorted(monkeypatch):
 
 def test_windows_prefers_generic_then_qsv(monkeypatch):
     monkeypatch.setattr(R.sys, "platform", "win32")
+    monkeypatch.setattr(R, "_mf_available", lambda: False)
 
     monkeypatch.setattr(R, "_hevc444_method", lambda: "libav")
     assert R.select("hevc").name == "libav-hevc444"     # generic wins when it works
     assert R.can_decode("hevc", "444") is True
     assert R.resolve_codec("auto") == "hevc"
 
+    monkeypatch.setattr(R, "_mf_available", lambda: True)
+    monkeypatch.setattr(R, "_hevc444_method", lambda: "qsv")
+    assert R.select("hevc").name == "mf-hevc444"         # MF (55) beats QSV (50) when available
+
+    monkeypatch.setattr(R, "_mf_available", lambda: False)
     monkeypatch.setattr(R, "_hevc444_method", lambda: "qsv")
     assert R.select("hevc").name == "qsv-hevc444"        # QSV is the fallback
 
