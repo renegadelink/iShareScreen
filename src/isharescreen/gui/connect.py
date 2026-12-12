@@ -579,6 +579,7 @@ _DASH = """<!doctype html><html><head><title>iShareScreen — Diagnostics</title
 # VideoToolbox never shows on Windows/Linux and Intel QSV never shows on macOS.
 _DECODER_LABELS = {
     "vt-hevc444":       "HEVC — VideoToolbox (Mac GPU)",
+    "mf-hevc444":       "HEVC — Media Foundation (Windows D3D11)",
     "libav-hevc444":    "HEVC — Generic GPU (d3d11va / vaapi / cuda)",
     "qsv-hevc444":      "HEVC — Intel Quick Sync",
     "libav-hevc444-sw": "HEVC — Software (CPU)",

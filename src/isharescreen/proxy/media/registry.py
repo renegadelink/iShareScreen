@@ -56,6 +56,17 @@ def _hevc444_method() -> Optional[str]:
     return hevc444_decode_method()
 
 
+def _mf_available() -> bool:
+    if sys.platform != "win32":
+        return False
+    try:
+        from . import mfdecode
+        return mfdecode.available()
+    except Exception as e:  # pragma: no cover
+        log.debug("mf availability probe failed: %s", e)
+        return False
+
+
 def _vt_available() -> bool:
     if sys.platform != "darwin":
         return False
@@ -71,6 +82,12 @@ def _vt_available() -> bool:
 # Each accepts the common kwargs and ignores the rest via **_, so the
 # registry can call every spec uniformly even though VT/QSV decoders don't
 # take `prefer_hwaccel`.
+
+def _build_mf(num_tiles, *, enable_quality_gate=True, on_frame_published=None, **_):
+    from .mfdecode import MFHevcDecoder
+    return MFHevcDecoder(num_tiles=num_tiles, enable_quality_gate=enable_quality_gate,
+                         on_frame_published=on_frame_published)
+
 
 def _build_vt(num_tiles, *, enable_quality_gate=True, on_frame_published=None, **_):
     from .vtdecode import VTHevcDecoder
@@ -133,6 +150,9 @@ _REGISTRY: list[DecoderSpec] = [
     DecoderSpec("libav-hevc444", "hevc", "444", ("*",), "hardware", 60,
                 available=lambda: _hevc444_method() == "libav", build=_build_libav_hevc,
                 note="libav generic hwaccel — d3d11va RExt / vaapi / cuda (VT-hwaccel fallback on mac)"),
+    DecoderSpec("mf-hevc444", "hevc", "444", ("win32",), "hardware", 55,
+                available=lambda: _mf_available(), build=_build_mf,
+                note="Windows Media Foundation (HEVCVideoExtension + D3D11 AYUV)"),
     DecoderSpec("qsv-hevc444", "hevc", "444", ("win32", "linux"), "hardware", 50,
                 available=lambda: _hevc444_method() == "qsv", build=_build_qsv,
                 note="Intel Quick Sync (hevc_qsv) — fallback where generic DXVA lacks 4:4:4"),
@@ -149,6 +169,8 @@ _REGISTRY: list[DecoderSpec] = [
 _ALIASES = {
     "vt": "vt-hevc444",
     "videotoolbox": "vt-hevc444",
+    "mf": "mf-hevc444",
+    "mediafoundation": "mf-hevc444",
     "qsv": "qsv-hevc444",
     # "libav" is codec-specific (HEVC vs AVC) → resolved in normalize_override
 }
